@@ -10,7 +10,15 @@ Train a price predictor on Ames housing sales. The notebook implements the same 
 
 [Housing price regression notebook](projects/housing-price-regression/housing-price-regression.ipynb)
 
+### Brain MRI tumor type classification
+
+Compare scratch and concise PyTorch softmax regression on three tumor labels. The notebook explains entropy, cross-entropy, and the gradient update, then shows labeled predictions and tests a simulated drop in image resolution. The patient-level split keeps each patient's slices in a single split. The notebook reports slice-level scores on a public research dataset.
+
+[Brain MRI classification notebook](projects/brain-tumor-classification/brain-tumor-classification.ipynb)
+
 ## Run locally
+
+### Housing price regression
 
 ```bash
 python -m pip install jupyter pandas torch matplotlib
@@ -18,3 +26,14 @@ jupyter notebook projects/housing-price-regression/housing-price-regression.ipyn
 ```
 
 Run the cells from top to bottom. The notebook can run on CPU and downloads the Ames dataset from its original source when needed. [Dean De Cock's Ames Housing dataset and paper](https://jse.amstat.org/v19n3/decock.pdf)
+
+### Brain MRI tumor type classification
+
+```bash
+python -m pip install jupyter torch numpy pandas matplotlib h5py "Pillow>=9.1"
+cd projects/brain-tumor-classification
+python prepare_data.py
+jupyter notebook brain-tumor-classification.ipynb
+```
+
+The preparation script downloads and checksums about 880 MB of source archives on its first run. It scales the original MRI slices and resizes them to 32 × 32 grayscale pixels for the CPU exercise. Run the notebook cells from top to bottom to generate the plots and metrics. [Jun Cheng's brain tumor dataset v8](https://doi.org/10.6084/m9.figshare.1512427.v8) · [Dataset license, CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
