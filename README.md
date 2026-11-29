@@ -16,6 +16,12 @@ Compare scratch and concise PyTorch softmax regression on three tumor labels. Th
 
 [Brain MRI classification notebook](projects/brain-tumor-classification/brain-tumor-classification.ipynb)
 
+### Chapter 5 computation lab
+
+Train a tiny PyTorch model, check how buffers move with it, save and reload its state, and resume Adam training from a checkpoint. Compare CPU and GPU prediction results, then benchmark matrix multiplication and device transfers separately.
+
+[Chapter 5 computation notebook](projects/chapter-5-computation/chapter-5-computation.ipynb)
+
 ## Run locally
 
 ### Housing price regression
@@ -37,3 +43,12 @@ jupyter notebook brain-tumor-classification.ipynb
 ```
 
 The preparation script downloads and checksums about 880 MB of source archives on its first run. It scales the original MRI slices and resizes them to 32 × 32 grayscale pixels for the CPU exercise. Run the notebook cells from top to bottom to generate the plots and metrics. [Jun Cheng's brain tumor dataset v8](https://doi.org/10.6084/m9.figshare.1512427.v8) · [Dataset license, CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
+
+### Chapter 5 computation lab
+
+```bash
+python -m pip install jupyter torch
+jupyter notebook projects/chapter-5-computation/chapter-5-computation.ipynb
+```
+
+Run the cells from top to bottom. The lab generates its own data, runs on CPU, and uses CUDA or Apple MPS when available.
