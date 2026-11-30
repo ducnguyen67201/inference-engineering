@@ -2,7 +2,19 @@
 
 Practice projects for learning inference engineering from first principles, starting with the fundamentals of training and evaluating models.
 
-## Featured project
+<a name="featured-project"></a>
+
+## Featured projects
+
+<!-- Add new featured projects at the top of this section. -->
+
+### Sequence Lab — streaming RNN chat
+
+Train a 2.29 million-parameter vanilla RNN on 12,000 public dialogues, then compare six decoding strategies in a WebSocket chat. The Chapter 8 notebook covers byte-level BPE, overlapping training windows, and held-out evaluation. The demo shows how a small recurrent model can lose coherence over several turns.
+
+![The Sequence Lab prototype streaming a multi-turn conversation with greedy decoding](projects/tiny-llm-chat/assets/sequence-lab-demo.png)
+
+[Project and setup](projects/tiny-llm-chat/README.md) · [Training notebook](projects/tiny-llm-chat/tiny_llm_chat.ipynb)
 
 ### Real-time check detection using a convolutional neural network
 
@@ -17,14 +29,6 @@ The notebook reports **98.61% accuracy on 10,000 held-out MNIST digits**. The sc
 The demo clips and screenshot adapt MNIST digits by Yann LeCun, Corinna Cortes, and Christopher J. C. Burges. These media assets are shared under CC BY-SA 3.0. [MNIST source and attribution](https://www.tensorflow.org/datasets/catalog/mnist) · [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/)
 
 ## Projects
-
-### Sequence Lab — streaming RNN chat
-
-Train a 2.29 million-parameter vanilla RNN on 12,000 public dialogues, then compare six decoding strategies in a WebSocket chat. The Chapter 8 notebook covers byte-level BPE, overlapping training windows, and held-out evaluation. The demo shows how a small recurrent model can lose coherence over several turns.
-
-![The Sequence Lab prototype streaming a multi-turn conversation with greedy decoding](projects/tiny-llm-chat/assets/sequence-lab-demo.png)
-
-[Project and setup](projects/tiny-llm-chat/README.md) · [Training notebook](projects/tiny-llm-chat/tiny_llm_chat.ipynb)
 
 ### Housing price regression
 
