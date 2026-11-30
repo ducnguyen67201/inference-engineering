@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f4f4ee">
+  <title>Sequence Lab</title>
+  <link rel="stylesheet" href="/static/styles.css">
+  <script src="/static/chat.js" defer></script>
+</head>
+<body>
+  <main class="page">
+    <header class="masthead">
+      <div>
+        <h1>Sequence Lab</h1>
+        <p>Chat with a small recurrent language model.</p>
+      </div>
+      <div class="connection" data-state="waiting" id="connection" role="status">
+        <span class="connection-dot" aria-hidden="true"></span>
+        <span id="connection-label">Connecting</span>
+      </div>
+    </header>
+
+    <div class="layout">
+      <section class="card chat" aria-labelledby="chat-title">
+        <div class="card-header">
+          <h2 id="chat-title">Conversation</h2>
+          <button id="clear" class="button button-secondary" type="button" disabled>Clear chat</button>
+        </div>
+        <div class="chat-scroll" id="chat-scroll" tabindex="0" aria-label="Conversation messages">
+          <div class="empty" id="empty">
+            <h3>Try a prompt</h3>
+            <div class="starters">
+              <button class="starter" type="button">yo</button>
+              <button class="starter" type="button">Why is the sky blue?</button>
+              <button class="starter" type="button">Write two sentences about a fox that discovers a library.</button>
+            </div>
+          </div>
+          <ol class="messages" id="messages" aria-label="Chat messages"></ol>
+        </div>
+        <form class="composer" id="composer">
+          <label for="prompt">Message</label>
+          <textarea id="prompt" rows="2" maxlength="4000" placeholder="Ask the model something…" aria-describedby="composer-help" required></textarea>
+          <div class="composer-footer">
+            <p class="hint" id="composer-help">Enter to send · Shift + Enter for a new line</p>
+            <div class="actions">
+              <button class="button button-secondary" id="stop" type="button" hidden>Stop</button>
+              <button class="button button-primary" id="send" type="submit" disabled>Send</button>
+            </div>
+          </div>
+          <p class="notice" id="notice" role="status" hidden></p>
+        </form>
+      </section>
+
+      <aside class="card settings" aria-labelledby="settings-title">
+        <h2 id="settings-title">Decoding</h2>
+        <div class="field">
+          <label for="method">Strategy</label>
+          <select id="method" aria-describedby="method-detail">
+            <option value="min-p" selected>Min-p sampling</option>
+            <option value="top-p">Top-p sampling</option>
+            <option value="top-k">Top-k sampling</option>
+            <option value="greedy">Greedy decoding</option>
+            <option value="beam">Beam search</option>
+            <option value="sample">Unfiltered sampling</option>
+          </select>
+          <p class="hint" id="method-detail">Samples from tokens that pass a cutoff relative to the most likely token.</p>
+        </div>
+        <div class="field">
+          <div class="field-heading">
+            <label for="temperature">Temperature</label>
+            <output id="temperature-value" for="temperature">0.55</output>
+          </div>
+          <input id="temperature" type="range" min="0.1" max="2" step="0.05" value="0.55" aria-describedby="temperature-help">
+          <p class="hint" id="temperature-help">Higher values give less likely tokens more of a chance.</p>
+        </div>
+        <div class="field">
+          <label for="limit">Max new tokens</label>
+          <input id="limit" type="number" min="1" max="160" step="1" value="96" inputmode="numeric">
+        </div>
+        <dl class="model" id="model-info" hidden></dl>
+      </aside>
+    </div>
+    <p class="sr-only" id="announcement" role="status"></p>
+  </main>
+</body>
+</html>

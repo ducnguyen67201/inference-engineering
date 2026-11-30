@@ -18,6 +18,14 @@ The demo clips and screenshot adapt MNIST digits by Yann LeCun, Corinna Cortes, 
 
 ## Projects
 
+### Sequence Lab — streaming RNN chat
+
+Train a 2.29 million-parameter vanilla RNN on 12,000 public dialogues, then compare six decoding strategies in a WebSocket chat. The Chapter 8 notebook covers byte-level BPE, overlapping training windows, and held-out evaluation. The demo shows how a small recurrent model can lose coherence over several turns.
+
+![The Sequence Lab prototype streaming a multi-turn conversation with greedy decoding](projects/tiny-llm-chat/assets/sequence-lab-demo.png)
+
+[Project and setup](projects/tiny-llm-chat/README.md) · [Training notebook](projects/tiny-llm-chat/tiny_llm_chat.ipynb)
+
 ### Housing price regression
 
 Train a price predictor on Ames housing sales. The notebook implements the same linear model with PyTorch's built-in layer and SGD optimizer, then writes out the forward pass and parameter updates by hand. It uses an 80/20 train/test split and a separate synthetic experiment to show how L2 weight decay affects overfitting.

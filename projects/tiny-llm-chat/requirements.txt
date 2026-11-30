@@ -1,0 +1,8 @@
+torch>=2.6
+tokenizers>=0.22,<0.24
+transformers==4.57.1
+safetensors>=0.5
+fastapi>=0.115
+uvicorn[standard]>=0.32
+notebook>=7.5,<8
+pyarrow>=19
