@@ -2,6 +2,20 @@
 
 Practice projects for learning inference engineering from first principles, starting with the fundamentals of training and evaluating models.
 
+## Featured project
+
+### Real-time check detection using a convolutional neural network
+
+A LeNet-style PyTorch CNN reads handwritten amounts as simulated checks move past a scan guide. The demo finds the amount field, classifies each digit, and shows the amount, model input, class probabilities, and convolution feature maps as the clip loops.
+
+The notebook reports **98.61% accuracy on 10,000 held-out MNIST digits**. The scanner was also verified on five simulated checks during playback.
+
+![A moving sample check and the CNN's matching $4.72 prediction, with class probabilities and convolution feature maps](projects/mnist-digit-recognition/assets/check-scanner-demo.jpg)
+
+[Training notebook](projects/mnist-digit-recognition/mnist-digit-recognition.ipynb) · [Scanner video](projects/mnist-digit-recognition/assets/check-scanner.mp4)
+
+The demo clips and screenshot adapt MNIST digits by Yann LeCun, Corinna Cortes, and Christopher J. C. Burges. These media assets are shared under CC BY-SA 3.0. [MNIST source and attribution](https://www.tensorflow.org/datasets/catalog/mnist) · [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/)
+
 ## Projects
 
 ### Housing price regression
@@ -23,6 +37,16 @@ Train a tiny PyTorch model, check how buffers move with it, save and reload its 
 [Chapter 5 computation notebook](projects/chapter-5-computation/chapter-5-computation.ipynb)
 
 ## Run locally
+
+### Real-time check detection
+
+```bash
+python -m pip install jupyter torch torchvision numpy matplotlib "Pillow>=9.1"
+cd projects/mnist-digit-recognition
+jupyter notebook mnist-digit-recognition.ipynb
+```
+
+Run the notebook cells from top to bottom. The first run downloads MNIST and saves the trained weights locally. Open the demo from the final cell and choose **Play check scanner**.
 
 ### Housing price regression
 

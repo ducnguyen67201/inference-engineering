@@ -1,0 +1,783 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>MNIST Digit Lab</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: "Avenir Next", system-ui, sans-serif;
+      color: #20292b;
+      background: #f5f3ed;
+      --ink: #192729;
+      --muted: #536366;
+      --line: #deded3;
+      --accent: #00695a;
+      --paper: #fffefa;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body { margin: 0; }
+    main { width: min(1120px, calc(100% - 48px)); margin: 40px auto 64px; }
+    h1, h2, h3, p, figure { margin: 0; }
+    h1 { font-size: clamp(2.4rem, 5vw, 4.25rem); letter-spacing: -.075em; line-height: 1.06; }
+    h2 { font-size: 1.25rem; letter-spacing: -.03em; }
+    h3 { font-size: 1rem; }
+    header { margin: 0 0 26px; border-bottom: 1px solid #b6bab0; padding-bottom: 20px; }
+    header p { margin-top: 11px; color: var(--muted); }
+    .workbench { display: grid; grid-template-columns: 1.2fr 1fr; gap: 18px; }
+    .panel { background: var(--paper); border: 1px solid var(--line); border-radius: 16px; padding: 22px; }
+    .panel-title { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+    .panel-title p, .caption, .status { color: var(--muted); font-size: .85rem; }
+    .input-views { display: grid; grid-template-columns: minmax(0, 1fr) minmax(88px, .36fr); gap: 14px; align-items: start; }
+    .drawing-area { position: relative; isolation: isolate; }
+    #pad, #model-input, #video-preview { display: block; width: 100%; border-radius: 12px; background: var(--ink); }
+    #pad, #model-input { aspect-ratio: 1; }
+    #pad { cursor: crosshair; touch-action: none; }
+    #model-input { image-rendering: pixelated; }
+    .video-stage { position: relative; }
+    #digit-video { position: absolute; inset: 0 auto auto 0; width: 1px; height: 1px; opacity: .01; pointer-events: none; }
+    #video-preview { position: relative; height: auto; }
+    .video-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-top: 8px; }
+    .video-controls button { min-width: 67px; }
+    .video-controls input { flex: 1; min-width: 72px; accent-color: var(--accent); }
+    .video-controls output { font: .72rem ui-monospace, monospace; color: var(--muted); }
+    .check-mode .input-views > :first-child { grid-column: 1 / -1; }
+    .check-mode .input-views { grid-template-columns: minmax(0, 1fr) 90px; }
+    .check-mode .input-views figure { display: flex; align-items: center; gap: 10px; grid-column: 1 / -1; }
+    .check-mode #model-input { width: 56px; border-radius: 6px; }
+    .check-mode .input-views figcaption, .check-mode #frame-time { margin-top: 0; }
+    .drawing-area::after {
+      content: "";
+      position: absolute;
+      inset: 14%;
+      border: 1px dashed rgba(215, 241, 229, .23);
+      border-radius: 7px;
+      pointer-events: none;
+    }
+    .caption { margin-top: 8px; }
+    #frame-time { font-variant-numeric: tabular-nums; }
+    .controls, .examples { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+    .controls { margin-top: 15px; }
+    .examples { padding-top: 13px; }
+    .examples span { margin: 0 5px 0 0; }
+    button {
+      appearance: none;
+      border: 1px solid #cbcec3;
+      border-radius: 7px;
+      background: #f8f8f1;
+      color: var(--ink);
+      cursor: pointer;
+      font: inherit;
+      font-size: .85rem;
+      font-weight: 650;
+      min-height: 37px;
+      padding: 6px 12px;
+    }
+    button:hover { background: #e4f0e9; border-color: #92aaa0; }
+    button:focus-visible, input[type="range"]:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+    #play-check { color: #fff; background: var(--accent); border-color: var(--accent); }
+    #play-check:hover { background: #00564a; }
+    .examples button { min-width: 31px; padding: 4px; font-variant-numeric: tabular-nums; }
+    .examples button[aria-pressed="true"] { border-color: var(--accent); background: #d9efe4; }
+    .status { min-height: 1.5em; margin-top: 11px; }
+    .status[data-error="true"] { color: #a23129; }
+    .result { display: flex; align-items: center; gap: 18px; border-bottom: 1px solid var(--line); padding: 0 0 16px; margin-bottom: 14px; }
+    .check-result { margin-bottom: 14px; padding: 13px 16px; background: #e9f3eb; border: 1px solid #d9e5da; border-radius: 11px; }
+    .amount-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+    #check-amount { display: block; margin-top: 5px; color: var(--accent); font: 700 clamp(2rem, 5vw, 3.4rem)/1.12 ui-monospace, monospace; }
+    #amount-state { color: var(--muted); font-size: .8rem; }
+    #check-digits { margin-top: 5px; }
+    .check-mode #prediction { font-size: clamp(2.25rem, 6vw, 3.6rem); }
+    #prediction { min-width: .77em; color: var(--accent); font: 700 clamp(4rem, 8vw, 6rem)/.95 ui-monospace, monospace; }
+    #confidence { margin-top: 5px; color: var(--muted); font-size: .85rem; font-variant-numeric: tabular-nums; }
+    .probabilities { display: grid; gap: 8px; }
+    .score { display: grid; grid-template-columns: 1.25em minmax(0, 1fr) 5em; gap: 8px; align-items: center; font-size: .83rem; font-variant-numeric: tabular-nums; }
+    .score span:last-child { text-align: right; color: var(--muted); }
+    .score.winner { color: var(--accent); font-weight: 750; }
+    progress { width: 100%; height: 7px; appearance: none; border: 0; border-radius: 4px; background: #eaede5; overflow: hidden; }
+    progress::-webkit-progress-bar { background: #eaede5; }
+    progress::-webkit-progress-value { background: #73958c; }
+    progress::-moz-progress-bar { background: #73958c; }
+    .winner progress::-webkit-progress-value { background: var(--accent); }
+    .winner progress::-moz-progress-bar { background: var(--accent); }
+    .feature-panel { margin-top: 18px; }
+    #feature-groups { display: grid; grid-template-columns: 3fr 8fr; gap: 18px; }
+    .feature-group {
+      min-width: 0;
+      padding: 16px;
+      background: #f0f2e9;
+      border-radius: 11px;
+      border: 1px solid #e3e6dc;
+    }
+    .feature-heading {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 4px 10px;
+      margin-bottom: 12px;
+    }
+    .shape { color: var(--muted); font: .78rem ui-monospace, monospace; }
+    .maps { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 6px; }
+    .feature-group:first-child .maps { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .maps canvas {
+      width: 100%;
+      aspect-ratio: 1;
+      display: block;
+      border-radius: 4px;
+      background: var(--ink);
+      image-rendering: pixelated;
+    }
+    .feature-placeholder {
+      grid-column: 1 / -1;
+      border: 1px dashed #bec9be;
+      border-radius: 11px;
+      padding: 24px;
+      color: var(--muted);
+      text-align: center;
+      font-size: .92rem;
+    }
+    @media (max-width: 810px) {
+      .workbench { grid-template-columns: 1fr 1fr; gap: 12px; }
+      .panel { padding: 16px; }
+      #feature-groups { grid-template-columns: 1fr; gap: 12px; }
+      .feature-group:first-child .maps { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+    }
+    @media (max-width: 620px) {
+      main { width: calc(100% - 24px); margin-top: 24px; }
+      .workbench { grid-template-columns: 1fr; }
+      .panel-title { flex-wrap: wrap; gap: 4px; }
+      .feature-panel { margin-top: 12px; }
+      .maps { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+      .feature-group:first-child .maps { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>MNIST Digit Lab</h1>
+      <p>Watch a simulated check scanner or draw a digit to see how your CNN reads it.</p>
+    </header>
+    <div class="workbench">
+      <section class="panel" aria-labelledby="input-heading">
+        <div class="panel-title">
+          <h2 id="input-heading">Digit input</h2>
+          <p id="input-hint">Draw with your mouse or finger</p>
+        </div>
+        <div class="input-views">
+          <div>
+            <div class="drawing-area" id="drawing-area">
+              <canvas id="pad" width="280" height="280" role="img" aria-label="Handwritten digit drawing pad"></canvas>
+            </div>
+            <div id="video-player" hidden>
+              <div class="video-stage">
+                <video id="digit-video" playsinline muted preload="metadata" aria-hidden="true" tabindex="-1"></video>
+                <canvas id="video-preview" width="320" height="320" role="img" aria-label="Video input"></canvas>
+              </div>
+              <div class="video-controls">
+                <button id="video-play" type="button">Play</button>
+                <input id="video-position" type="range" min="0" max="1" value="0" step="0.01" aria-label="Video playback position" disabled>
+                <output id="video-elapsed" aria-live="off">0:00 / 0:00</output>
+              </div>
+            </div>
+          </div>
+          <figure>
+            <canvas id="model-input" width="28" height="28" role="img" aria-label="Preprocessed input to the CNN"></canvas>
+            <figcaption class="caption">Model input · 28×28</figcaption>
+            <p class="caption" id="frame-time" hidden></p>
+          </figure>
+        </div>
+        <div class="controls">
+          <button id="play-check" type="button">Play check scanner</button>
+          <button id="clear" type="button">Clear</button>
+          <button id="upload" type="button">Upload image</button>
+          <button id="play-demo" type="button">Play demo video</button>
+          <button id="upload-video" type="button">Upload video</button>
+          <input id="image-file" type="file" accept="image/png,image/jpeg,image/webp" hidden>
+          <input id="video-file" type="file" accept="video/*" hidden>
+        </div>
+        <div class="examples" id="examples" role="group" aria-label="Choose an MNIST test image">
+          <span class="caption">MNIST examples</span>
+        </div>
+        <p class="status" id="status" role="status">Play the check scanner, draw a digit, or try an example.</p>
+      </section>
+      <section class="panel" aria-labelledby="prediction-heading">
+        <div class="panel-title">
+          <h2 id="prediction-heading">Prediction</h2>
+        </div>
+        <div class="check-result" id="check-result" hidden>
+          <div class="amount-heading">
+            <strong>Amount read</strong>
+            <span id="amount-state">Waiting for a check</span>
+          </div>
+          <output id="check-amount" aria-label="Amount read" aria-live="polite">–</output>
+          <p class="caption" id="check-digits" hidden></p>
+        </div>
+        <div class="result">
+          <output id="prediction" aria-label="Predicted digit" aria-live="off">–</output>
+          <div>
+            <strong id="digit-heading">Predicted digit</strong>
+            <p id="confidence">Waiting for input</p>
+          </div>
+        </div>
+        <div class="probabilities" id="probabilities" aria-label="Class probabilities"></div>
+      </section>
+    </div>
+    <section class="panel feature-panel" aria-labelledby="features-heading">
+      <div class="panel-title">
+        <h2 id="features-heading">Feature maps</h2>
+        <p>Each tile shows one channel. Brighter pixels mean stronger responses within that tile.</p>
+      </div>
+      <div id="feature-groups">
+        <p class="feature-placeholder">The convolution layers’ activations appear here after a prediction.</p>
+      </div>
+    </section>
+  </main>
+  <script>
+    const pad = document.getElementById('pad');
+    const pen = pad.getContext('2d');
+    const drawingArea = document.getElementById('drawing-area');
+    const video = document.getElementById('digit-video');
+    const videoPlayer = document.getElementById('video-player');
+    const videoFrame = document.getElementById('video-preview');
+    const videoContext = videoFrame.getContext('2d');
+    const videoPlay = document.getElementById('video-play');
+    const videoPosition = document.getElementById('video-position');
+    const videoElapsed = document.getElementById('video-elapsed');
+    const checkResult = document.getElementById('check-result');
+    const checkAmount = document.getElementById('check-amount');
+    const checkDigits = document.getElementById('check-digits');
+    const amountState = document.getElementById('amount-state');
+    const digitHeading = document.getElementById('digit-heading');
+    const clearButton = document.getElementById('clear');
+    const inputHint = document.getElementById('input-hint');
+    const frameTimeLabel = document.getElementById('frame-time');
+    const modelInput = document.getElementById('model-input');
+    const prediction = document.getElementById('prediction');
+    const confidence = document.getElementById('confidence');
+    const status = document.getElementById('status');
+    const featureGroups = document.getElementById('feature-groups');
+    const fileInput = document.getElementById('image-file');
+    const videoFile = document.getElementById('video-file');
+    const examples = document.getElementById('examples');
+    const probabilities = document.getElementById('probabilities');
+    const digits = Array.from({ length: 10 }, (_, digit) => digit);
+    const percentage = new Intl.NumberFormat('en', { style: 'percent', maximumFractionDigits: 1 });
+    const paper = '#192729';
+    const ink = '#f7fffa';
+    const idleMessage = 'Play the check scanner, draw a digit, or try an example.';
+    const frameIntervalMs = 200;
+
+    let mode = 'draw';
+    let revision = 0;
+    let activePointer = null;
+    let previousPoint;
+    let timer;
+    let request;
+    let needsPrediction = false;
+    let featureViews = [];
+    let videoTimer;
+    let videoAnimation;
+    let videoURL;
+    let lastFrameTime;
+    let needsVideoFrame = false;
+
+    const scoreRows = digits.map((digit) => {
+      const row = document.createElement('div');
+      row.className = 'score';
+      const label = document.createElement('span');
+      label.textContent = digit;
+      const bar = document.createElement('progress');
+      bar.max = 1;
+      bar.value = 0;
+      bar.setAttribute('aria-label', `Probability of digit ${digit}`);
+      const value = document.createElement('span');
+      value.textContent = '–';
+      row.append(label, bar, value);
+      probabilities.append(row);
+      return { row, bar, value };
+    });
+
+    const sampleButtons = digits.map((digit) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = digit;
+      button.setAttribute('aria-label', `Load MNIST example of digit ${digit}`);
+      button.setAttribute('aria-pressed', 'false');
+      button.addEventListener('click', () => loadExample(digit));
+      examples.append(button);
+      return button;
+    });
+
+    function report(message, error = false) {
+      if (status.textContent !== message) status.textContent = message;
+      status.dataset.error = error;
+    }
+
+    function clearPad() {
+      pen.fillStyle = paper;
+      pen.fillRect(0, 0, pad.width, pad.height);
+    }
+
+    function isVideoMode() {
+      return mode === 'video' || mode === 'check';
+    }
+
+    function beginInput(nextMode) {
+      // A new input invalidates pending predictions and example fetches.
+      revision += 1;
+      const wasVideo = isVideoMode();
+      mode = nextMode;
+      activePointer = null;
+      clearTimeout(timer);
+      timer = undefined;
+      needsPrediction = false;
+      request?.abort();
+      request = undefined;
+      clearInterval(videoTimer);
+      cancelAnimationFrame(videoAnimation);
+      videoAnimation = undefined;
+      lastFrameTime = undefined;
+      needsVideoFrame = false;
+      if (wasVideo) {
+        video.pause();
+        video.removeAttribute('src');
+        video.load();
+        if (videoURL) URL.revokeObjectURL(videoURL);
+        videoURL = undefined;
+      }
+      const checking = mode === 'check';
+      drawingArea.hidden = isVideoMode();
+      videoPlayer.hidden = !isVideoMode();
+      document.querySelector('.workbench').classList.toggle('check-mode', checking);
+      videoFrame.width = checking ? 640 : 320;
+      videoFrame.height = checking ? 360 : 320;
+      videoFrame.setAttribute('aria-label', checking ? 'Simulated check scanner footage' : 'Video input');
+      videoPlay.textContent = 'Play';
+      videoPosition.disabled = true;
+      videoPosition.value = 0;
+      videoElapsed.value = '0:00 / 0:00';
+      checkResult.hidden = !checking;
+      checkAmount.value = '–';
+      checkDigits.hidden = true;
+      amountState.textContent = 'Waiting for a check';
+      digitHeading.textContent = checking ? 'Featured digit' : 'Predicted digit';
+      frameTimeLabel.hidden = true;
+      clearButton.textContent = isVideoMode() ? 'Draw instead' : 'Clear';
+      inputHint.textContent = {
+        check: 'Simulated check scanner',
+        video: 'One digit on a plain background',
+      }[mode] || 'Draw with your mouse or finger';
+      sampleButtons.forEach((button) => button.setAttribute('aria-pressed', 'false'));
+      clearPad();
+      showResult(null);
+      return revision;
+    }
+
+    function showImage(canvas, map) {
+      const height = map.length;
+      const width = map[0].length;
+      canvas.width = width;
+      canvas.height = height;
+      const context = canvas.getContext('2d');
+      const image = context.createImageData(width, height);
+      for (let y = 0; y < height; y++) {
+        for (let x = 0; x < width; x++) {
+          const pixel = 4 * (y * width + x);
+          const value = map[y][x];
+          image.data[pixel] = 17 + 225 * value;
+          image.data[pixel + 1] = 27 + 226 * value;
+          image.data[pixel + 2] = 31 + 209 * value;
+          image.data[pixel + 3] = 255;
+        }
+      }
+      context.putImageData(image, 0, 0);
+    }
+
+    function makeFeatureView(layer) {
+      const section = document.createElement('section');
+      section.className = 'feature-group';
+      const heading = document.createElement('div');
+      heading.className = 'feature-heading';
+      const title = document.createElement('h3');
+      title.textContent = layer.name;
+      const shape = document.createElement('span');
+      shape.className = 'shape';
+      shape.textContent = layer.shape.join(' × ');
+      heading.append(title, shape);
+      const grid = document.createElement('div');
+      grid.className = 'maps';
+      const canvases = layer.maps.map((_, channel) => {
+        const canvas = document.createElement('canvas');
+        const label = `${layer.name}, channel ${channel + 1}`;
+        canvas.setAttribute('role', 'img');
+        canvas.setAttribute('aria-label', label);
+        canvas.title = label;
+        grid.append(canvas);
+        return canvas;
+      });
+      section.append(heading, grid);
+      return { section, canvases };
+    }
+
+    function showResult(result) {
+      const digit = result?.digit ?? null;
+      prediction.value = digit ?? '–';
+      confidence.textContent = digit === null
+        ? 'Waiting for input'
+        : `${percentage.format(result.probabilities[digit])} model confidence`;
+      scoreRows.forEach(({ row, bar, value }, index) => {
+        const probability = digit === null ? 0 : result.probabilities[index];
+        row.classList.toggle('winner', digit === index);
+        bar.value = probability;
+        value.textContent = digit === null ? '–' : percentage.format(probability);
+      });
+
+      if (digit === null) {
+        modelInput.getContext('2d').clearRect(0, 0, modelInput.width, modelInput.height);
+        if (featureViews.length) {
+          const placeholder = document.createElement('p');
+          placeholder.className = 'feature-placeholder';
+          placeholder.textContent = 'The convolution layers’ activations appear here after a prediction.';
+          featureGroups.replaceChildren(placeholder);
+          featureViews = [];
+        }
+        return;
+      }
+
+      showImage(modelInput, result.input);
+      // An update reuses the existing tiles, so the grid stays stable while drawing.
+      if (!featureViews.length) {
+        featureViews = result.features.map(makeFeatureView);
+        featureGroups.replaceChildren(...featureViews.map((view) => view.section));
+      }
+      result.features.forEach((layer, index) => {
+        layer.maps.forEach((map, channel) => showImage(featureViews[index].canvases[channel], map));
+      });
+    }
+
+    async function predict(blob, currentRevision, sourceLabel, frameTime) {
+      const controller = new AbortController();
+      request = controller;
+      const scanningCheck = mode === 'check';
+      try {
+        const response = await fetch(scanningCheck ? '/scan-check' : '/predict', {
+          method: 'POST',
+          headers: { 'Content-Type': blob.type || 'application/octet-stream' },
+          body: blob,
+          signal: controller.signal,
+        });
+        const result = await response.json();
+        if (revision !== currentRevision) return;
+        if (!response.ok || result.error) throw new Error(result.error || 'Prediction failed.');
+        if (scanningCheck) {
+          if (result.amount != null) {
+            if (checkAmount.value !== result.amount) checkAmount.value = result.amount;
+            checkDigits.textContent = `CNN digits · ${result.digits.join(' · ')}`;
+            checkDigits.hidden = false;
+            frameTimeLabel.textContent = `Frame · ${frameTime.toFixed(2)} s`;
+            frameTimeLabel.hidden = false;
+            showResult(result);
+          }
+          updateCheckReadState(result.amount != null);
+        } else if (frameTime !== undefined) {
+          showResult(result);
+          frameTimeLabel.textContent = `Frame · ${frameTime.toFixed(2)} s`;
+          frameTimeLabel.hidden = false;
+          if (result.digit === null) report('No digit found in this frame.');
+          else if (video.paused) report(video.ended ? 'Video ended.' : 'Video paused.');
+          else report('Analyzing video at up to 5 frames per second.');
+        } else {
+          showResult(result);
+          if (result.digit === null) {
+            report('No digit found. Try a thicker stroke or a higher-contrast image.');
+          } else if (activePointer === null || mode !== 'draw') {
+            report(`${sourceLabel} · Prediction ${result.digit}`);
+          }
+        }
+      } catch (error) {
+        if (revision === currentRevision && error.name !== 'AbortError') {
+          if (scanningCheck) updateCheckReadState(false);
+          else showResult(null);
+          report(error.message || 'The prediction server could not be reached.', true);
+        }
+      } finally {
+        if (request === controller) {
+          request = undefined;
+          scheduleDrawingPrediction();
+          if (needsVideoFrame) sampleVideoFrame(true);
+        }
+      }
+    }
+
+    function encodeFrame(canvas, currentRevision, sourceLabel, frameTime) {
+      // Treat encoding as in flight as well as the following server request.
+      const encoding = new AbortController();
+      request = encoding;
+      canvas.toBlob((blob) => {
+        if (revision !== currentRevision || request !== encoding) return;
+        request = undefined;
+        if (blob) {
+          predict(blob, currentRevision, sourceLabel, frameTime);
+        } else {
+          report('This frame could not be read.', true);
+        }
+      }, 'image/png');
+    }
+
+    function scheduleDrawingPrediction() {
+      if (mode !== 'draw' || !needsPrediction || request || timer) return;
+      const currentRevision = revision;
+      timer = setTimeout(() => {
+        timer = undefined;
+        needsPrediction = false;
+        encodeFrame(pad, currentRevision, 'Hand drawing');
+      }, 85);
+    }
+
+    function markDrawingChanged() {
+      needsPrediction = true;
+      scheduleDrawingPrediction();
+    }
+
+    function canvasPoint(event) {
+      const bounds = pad.getBoundingClientRect();
+      return {
+        x: (event.clientX - bounds.left) * pad.width / bounds.width,
+        y: (event.clientY - bounds.top) * pad.height / bounds.height,
+      };
+    }
+
+    pad.addEventListener('pointerdown', (event) => {
+      if (activePointer !== null || event.button !== 0) return;
+      if (mode !== 'draw') beginInput('draw');
+      activePointer = event.pointerId;
+      pad.setPointerCapture(activePointer);
+      previousPoint = canvasPoint(event);
+      pen.fillStyle = ink;
+      pen.beginPath();
+      pen.arc(previousPoint.x, previousPoint.y, 12, 0, Math.PI * 2);
+      pen.fill();
+      report('Reading your drawing…');
+      markDrawingChanged();
+    });
+
+    pad.addEventListener('pointermove', (event) => {
+      if (activePointer !== event.pointerId) return;
+      const next = canvasPoint(event);
+      pen.strokeStyle = ink;
+      pen.lineWidth = 24;
+      pen.lineCap = 'round';
+      pen.lineJoin = 'round';
+      pen.beginPath();
+      pen.moveTo(previousPoint.x, previousPoint.y);
+      pen.lineTo(next.x, next.y);
+      pen.stroke();
+      previousPoint = next;
+      markDrawingChanged();
+    });
+
+    function finishStroke(event) {
+      if (activePointer !== event.pointerId) return;
+      activePointer = null;
+      markDrawingChanged();
+    }
+    pad.addEventListener('pointerup', finishStroke);
+    pad.addEventListener('pointercancel', finishStroke);
+    pad.addEventListener('lostpointercapture', finishStroke);
+
+    async function previewAndPredict(blob, currentRevision, sourceLabel) {
+      const imageURL = URL.createObjectURL(blob);
+      try {
+        const image = new Image();
+        image.src = imageURL;
+        await image.decode();
+        if (revision !== currentRevision) return;
+        const scale = Math.min(pad.width / image.width, pad.height / image.height);
+        const width = image.width * scale;
+        const height = image.height * scale;
+        pen.imageSmoothingEnabled = image.width >= 56 || image.height >= 56;
+        pen.drawImage(image, (pad.width - width) / 2, (pad.height - height) / 2, width, height);
+        await predict(blob, currentRevision, sourceLabel);
+      } catch {
+        if (revision === currentRevision) report('This image could not be opened.', true);
+      } finally {
+        URL.revokeObjectURL(imageURL);
+      }
+    }
+
+    async function loadExample(digit) {
+      const currentRevision = beginInput('example');
+      sampleButtons[digit].setAttribute('aria-pressed', 'true');
+      report(`Loading MNIST example ${digit}…`);
+      try {
+        const response = await fetch(`/example?digit=${digit}`);
+        if (!response.ok) throw new Error('MNIST example could not be loaded.');
+        const blob = await response.blob();
+        if (revision === currentRevision) {
+          await previewAndPredict(blob, currentRevision, `MNIST example ${digit}`);
+        }
+      } catch (error) {
+        if (revision === currentRevision) report(error.message, true);
+      }
+    }
+
+    function updateCheckReadState(live) {
+      const state = live ? 'Live read' : checkDigits.hidden ? 'Waiting for a check' : 'Last read';
+      if (amountState.textContent !== state) amountState.textContent = state;
+    }
+
+    function mediaTime(seconds) {
+      const rounded = Math.floor(seconds);
+      return `${Math.floor(rounded / 60)}:${String(rounded % 60).padStart(2, '0')}`;
+    }
+
+    function updateVideoControls() {
+      if (!isVideoMode()) return;
+      videoPlay.textContent = video.paused ? 'Play' : 'Pause';
+      if (!Number.isFinite(video.duration)) return;
+      videoPosition.disabled = false;
+      videoPosition.max = video.duration;
+      videoPosition.value = video.currentTime;
+      const label = `${mediaTime(video.currentTime)} / ${mediaTime(video.duration)}`;
+      if (videoElapsed.value !== label) {
+        videoElapsed.value = label;
+        videoPosition.setAttribute('aria-valuetext', label);
+      }
+    }
+
+    function paintVideoFrame() {
+      if (!isVideoMode() || video.seeking || video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA) return false;
+      const scale = mode === 'check' ? 1 : Math.min(1, 512 / Math.max(video.videoWidth, video.videoHeight));
+      const width = Math.max(1, Math.round(video.videoWidth * scale));
+      const height = Math.max(1, Math.round(video.videoHeight * scale));
+      if (videoFrame.width !== width || videoFrame.height !== height) {
+        videoFrame.width = width;
+        videoFrame.height = height;
+      }
+      videoContext.drawImage(video, 0, 0, width, height);
+      return true;
+    }
+
+    function animateVideo() {
+      videoAnimation = undefined;
+      if (!isVideoMode()) return;
+      paintVideoFrame();
+      updateVideoControls();
+      if (!video.paused && !video.ended) videoAnimation = requestAnimationFrame(animateVideo);
+    }
+
+    function sampleVideoFrame(force = false) {
+      if (!isVideoMode() || video.seeking || video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA) return;
+      if (!force && video.paused) return;
+      const frameTime = video.currentTime;
+      if (lastFrameTime !== undefined && frameTime < lastFrameTime) resetVideoFrame();
+      if (request) {
+        needsVideoFrame ||= force;
+        return;
+      }
+      needsVideoFrame = false;
+      if (frameTime === lastFrameTime || !paintVideoFrame()) return;
+      lastFrameTime = frameTime;
+      encodeFrame(videoFrame, revision, 'Video frame', frameTime);
+    }
+
+    function resumeVideo() {
+      const source = video.src;
+      video.play().catch(() => {
+        if (isVideoMode() && video.src === source && !video.error) report('Press play to start the video.');
+      });
+    }
+
+    function playVideo(source, videoMode = 'video') {
+      beginInput(videoMode);
+      if (source instanceof File) videoURL = URL.createObjectURL(source);
+      video.loop = source === '/demo-video' || source === '/check-video';
+      video.src = videoURL || source;
+      report('Opening video…');
+      videoTimer = setInterval(sampleVideoFrame, frameIntervalMs);
+      resumeVideo();
+    }
+
+    function resetVideoFrame() {
+      // A scrub changes which frame the scores describe even when paused.
+      revision += 1;
+      request?.abort();
+      request = undefined;
+      lastFrameTime = undefined;
+      needsVideoFrame = false;
+      if (mode === 'check') {
+        updateCheckReadState(false);
+      } else {
+        frameTimeLabel.hidden = true;
+        showResult(null);
+        report('Reading this frame…');
+      }
+    }
+
+    videoPlay.addEventListener('click', () => {
+      if (video.paused) resumeVideo();
+      else video.pause();
+    });
+    videoPosition.addEventListener('input', () => {
+      video.currentTime = Number(videoPosition.value);
+    });
+    video.addEventListener('loadedmetadata', updateVideoControls);
+    video.addEventListener('loadeddata', () => {
+      paintVideoFrame();
+      sampleVideoFrame(true);
+    });
+    video.addEventListener('play', () => {
+      if (!isVideoMode()) return;
+      report(mode === 'check' ? 'Reading the amount as each check passes the scan guide.' : 'Analyzing video at up to 5 frames per second.');
+      if (videoAnimation === undefined) videoAnimation = requestAnimationFrame(animateVideo);
+    });
+    video.addEventListener('pause', () => {
+      if (!isVideoMode() || video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA) return;
+      updateVideoControls();
+      paintVideoFrame();
+      report(video.ended ? 'Video ended.' : 'Video paused.');
+      sampleVideoFrame(true);
+    });
+    video.addEventListener('seeking', () => {
+      if (isVideoMode()) resetVideoFrame();
+    });
+    video.addEventListener('seeked', () => {
+      updateVideoControls();
+      paintVideoFrame();
+      sampleVideoFrame(true);
+    });
+    video.addEventListener('error', () => {
+      if (isVideoMode()) report('This video could not be opened. Try an MP4 or WebM file.', true);
+    });
+
+    clearButton.addEventListener('click', () => {
+      beginInput('draw');
+      report(idleMessage);
+    });
+    document.getElementById('upload').addEventListener('click', () => fileInput.click());
+    fileInput.addEventListener('change', () => {
+      const file = fileInput.files[0];
+      fileInput.value = '';
+      if (!file) return;
+      const currentRevision = beginInput('upload');
+      report('Reading your uploaded image…');
+      previewAndPredict(file, currentRevision, 'Uploaded image');
+    });
+    document.getElementById('play-check').addEventListener('click', () => playVideo('/check-video', 'check'));
+    document.getElementById('play-demo').addEventListener('click', () => playVideo('/demo-video'));
+    document.getElementById('upload-video').addEventListener('click', () => videoFile.click());
+    videoFile.addEventListener('change', () => {
+      const file = videoFile.files[0];
+      videoFile.value = '';
+      if (file) playVideo(file);
+    });
+
+    clearPad();
+  </script>
+</body>
+</html>
