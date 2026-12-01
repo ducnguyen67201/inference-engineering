@@ -8,6 +8,14 @@ Practice projects for learning inference engineering from first principles, star
 
 <!-- Add new featured projects at the top of this section. -->
 
+### Attention Lab — visualizing attention in 3D
+
+Train a single attention head from scratch with PyTorch tensors. The notebook works through one query–key matrix multiplication, then visualizes the update to **books** in “Alice took seven books.” In this synthetic example, its attention weight on **seven** rises from 25.0% to 97.7% after training.
+
+![Before and after training, the books vector shifts toward its target in a 3D attention plot](projects/attention-lab/assets/attention-3d.png)
+
+[Attention Lab notebook](projects/attention-lab/attention-lab.ipynb)
+
 ### Sequence Lab — streaming RNN chat
 
 Train a 2.29 million-parameter vanilla RNN on 12,000 public dialogues, then compare six decoding strategies in a WebSocket chat. The Chapter 8 notebook covers byte-level BPE, overlapping training windows, and held-out evaluation. The demo shows how a small recurrent model can lose coherence over several turns.
