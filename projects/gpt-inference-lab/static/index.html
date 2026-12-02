@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>GPT Inference Lab</title>
+  <link rel="stylesheet" href="/static/styles.css">
+  <script defer src="/static/app.js"></script>
+</head>
+<body>
+  <main>
+    <header class="masthead">
+      <div>
+        <h1>GPT Inference Lab</h1>
+        <p>Give three attention variants the same prompt and watch their continuations stream.</p>
+      </div>
+      <p id="connection" role="status" class="connection">Checking models</p>
+    </header>
+
+    <form id="compare" class="controls">
+      <label class="field" for="prompt">Shared prompt</label>
+      <textarea id="prompt" name="prompt" maxlength="6000" rows="3" required>Once upon a time, a little girl found a tiny door in the garden. She opened it and</textarea>
+      <div class="control-row">
+        <label for="length">Max new tokens</label>
+        <input id="length" name="length" type="number" min="1" max="128" value="48" required>
+        <label class="cache-option"><input id="cache" type="checkbox" checked> Use KV cache</label>
+        <button id="run" type="submit" disabled>Run comparison</button>
+      </div>
+      <p id="run-status" role="status" hidden></p>
+    </form>
+
+    <section aria-label="Attention comparison" class="models">
+      <article class="model" data-variant="mha" aria-labelledby="mha-title">
+        <header>
+          <div><h2 id="mha-title">MHA</h2><p>Multi-head attention</p></div>
+          <span class="head-count">8 KV heads</span>
+        </header>
+        <div class="output" aria-label="Multi-head continuation"></div>
+        <p class="model-status">Waiting</p>
+        <dl class="metrics">
+          <div><dt>First token</dt><dd data-metric="first">—</dd></div>
+          <div><dt>Decode rate</dt><dd data-metric="rate">—</dd></div>
+          <div><dt>Tokens</dt><dd data-metric="count">—</dd></div>
+        </dl>
+      </article>
+      <article class="model" data-variant="gqa" aria-labelledby="gqa-title">
+        <header>
+          <div><h2 id="gqa-title">GQA</h2><p>Grouped-query attention</p></div>
+          <span class="head-count">2 KV heads</span>
+        </header>
+        <div class="output" aria-label="Grouped-query continuation"></div>
+        <p class="model-status">Waiting</p>
+        <dl class="metrics">
+          <div><dt>First token</dt><dd data-metric="first">—</dd></div>
+          <div><dt>Decode rate</dt><dd data-metric="rate">—</dd></div>
+          <div><dt>Tokens</dt><dd data-metric="count">—</dd></div>
+        </dl>
+      </article>
+      <article class="model" data-variant="mqa" aria-labelledby="mqa-title">
+        <header>
+          <div><h2 id="mqa-title">MQA</h2><p>Multi-query attention</p></div>
+          <span class="head-count">1 KV head</span>
+        </header>
+        <div class="output" aria-label="Multi-query continuation"></div>
+        <p class="model-status">Waiting</p>
+        <dl class="metrics">
+          <div><dt>First token</dt><dd data-metric="first">—</dd></div>
+          <div><dt>Decode rate</dt><dd data-metric="rate">—</dd></div>
+          <div><dt>Tokens</dt><dd data-metric="count">—</dd></div>
+        </dl>
+      </article>
+    </section>
+
+    <p class="timing-note">Models run in turn. First-token latency includes prefill. Decode rate starts after the first token. Turning off the cache recomputes the prefix each step.</p>
+
+    <section id="benchmark" class="benchmark" aria-labelledby="benchmark-title" hidden>
+      <h2 id="benchmark-title">Saved benchmark</h2>
+      <p id="benchmark-settings"></p>
+      <table>
+        <caption>Median aggregate output tokens per second, including prefill</caption>
+        <thead>
+          <tr><th scope="col">Attention</th><th scope="col">Uncached serial</th><th scope="col">Cached serial</th><th scope="col">Cached batch</th></tr>
+        </thead>
+        <tbody>
+          <tr data-variant="mha"><th scope="row">MHA</th><td data-mode="uncached_serial">—</td><td data-mode="cached_serial">—</td><td data-mode="cached_batch">—</td></tr>
+          <tr data-variant="gqa"><th scope="row">GQA</th><td data-mode="uncached_serial">—</td><td data-mode="cached_serial">—</td><td data-mode="cached_batch">—</td></tr>
+          <tr data-variant="mqa"><th scope="row">MQA</th><td data-mode="uncached_serial">—</td><td data-mode="cached_serial">—</td><td data-mode="cached_batch">—</td></tr>
+        </tbody>
+      </table>
+    </section>
+  </main>
+</body>
+</html>

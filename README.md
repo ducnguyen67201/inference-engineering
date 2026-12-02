@@ -8,6 +8,16 @@ Practice projects for learning inference engineering from first principles, star
 
 <!-- Add new featured projects at the top of this section. -->
 
+### GPT Inference Lab — first Transformer inference
+
+Train three roughly 2-million-parameter GPTs on TinyStories and stream their continuations side by side over a WebSocket. The notebook compares multi-head, grouped-query, and multi-query attention across uncached, cached, and batched decoding.
+
+On an Apple M4 Max, four-request batching delivered about **3.8×** the aggregate throughput of cached serial decoding. Multi-query attention used **one-eighth** of the multi-head KV cache memory.
+
+![First GPT inference run showing three continuations, first-token latency, and decode rates for MHA, GQA, and MQA](projects/gpt-inference-lab/assets/first-inference.png)
+
+[Project and setup](projects/gpt-inference-lab/README.md) · [Training and benchmark notebook](projects/gpt-inference-lab/gpt_inference_lab.ipynb)
+
 ### Attention Lab — visualizing attention in 3D
 
 Train a single attention head from scratch with PyTorch tensors. The notebook works through one query–key matrix multiplication, then visualizes the update to **books** in “Alice took seven books.” In this synthetic example, its attention weight on **seven** rises from 25.0% to 97.7% after training.
