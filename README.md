@@ -2,6 +2,8 @@
 
 Working demos and reproducible benchmarks for model inference, from streaming token generation and KV-cache management to real-time image recognition.
 
+[Inference profiling experiments](profiling/README.md)
+
 <a name="featured-project"></a>
 
 ## Featured projects
@@ -17,6 +19,8 @@ On an Apple M4 Max, cached decoding in batches of four delivered about **3.8× t
 ![GPT Inference Lab showing three generated continuations side by side with first-token latency and decode rates](projects/gpt-inference-lab/assets/first-inference.png)
 
 [Setup and benchmark results](projects/gpt-inference-lab/README.md) · [Training and evaluation notebook](projects/gpt-inference-lab/gpt_inference_lab.ipynb) · [Batch decoding implementation](projects/gpt-inference-lab/generation.py)
+
+[KV-cache profiling on Apple Silicon](profiling/kv-cache/README.md)
 
 ### Attention Lab — visualizing self-attention in 3D
 

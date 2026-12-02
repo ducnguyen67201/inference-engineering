@@ -1,0 +1,77 @@
+{
+  "trace_file": "mha-kv-cache.trace",
+  "template": "Metal System Trace with os_signpost",
+  "output_tokens": 24,
+  "method": "One warmed greedy generation per case using the GPT Inference Lab MHA checkpoint.",
+  "runs": [
+    {
+      "run": 1,
+      "prompt_tokens": 32,
+      "cache": "off",
+      "operation_intervals": 3217,
+      "copy_intervals": 214,
+      "compute_encoder_intervals": 61,
+      "blit_encoder_intervals": 71
+    },
+    {
+      "run": 2,
+      "prompt_tokens": 32,
+      "cache": "on",
+      "operation_intervals": 2977,
+      "copy_intervals": 262,
+      "compute_encoder_intervals": 48,
+      "blit_encoder_intervals": 71
+    },
+    {
+      "run": 3,
+      "prompt_tokens": 128,
+      "cache": "off",
+      "operation_intervals": 3217,
+      "copy_intervals": 214,
+      "compute_encoder_intervals": 72,
+      "blit_encoder_intervals": 71
+    },
+    {
+      "run": 4,
+      "prompt_tokens": 128,
+      "cache": "on",
+      "operation_intervals": 2977,
+      "copy_intervals": 262,
+      "compute_encoder_intervals": 49,
+      "blit_encoder_intervals": 71
+    }
+  ],
+  "shape_prompt_tokens": 128,
+  "last_decode_shapes": [
+    {
+      "operator": "Feed-forward GELU input",
+      "cache_off": [
+        1,
+        151,
+        768
+      ],
+      "cache_on": [
+        1,
+        1,
+        768
+      ]
+    },
+    {
+      "operator": "Attention score scaling input",
+      "cache_off": [
+        1,
+        8,
+        151,
+        151
+      ],
+      "cache_on": [
+        1,
+        8,
+        1,
+        151
+      ]
+    }
+  ],
+  "shape_source": "Separate named PyTorch MPS operation-log reproduction with PYTORCH_MPS_LOG_PROFILE_INFO=0x10.",
+  "interpretation": "Signposts and encoder counts describe recorded activity. They do not measure per-operation GPU wall time. macOS redacts individual signpost messages."
+}

@@ -54,6 +54,8 @@ The benchmark runs four held-out prefixes at 32 and 128 tokens. It generates exa
 
 The cache sizes follow the expected 8:2:1 ratio. Throughput varies with runtime conditions and the workload.
 
+The separate profiling notebook runs this project's MHA checkpoint with caching on and off. It compares time to first token, decode throughput, and GPU activity. [KV-cache profiling experiment](../../profiling/kv-cache/README.md)
+
 ## GPT-2 data and the scale of 3B
 
 GPT-2 trained on WebText, about 40 GB from over 8 million web documents. TinyStories lets this project train three models locally and run repeated experiments in minutes. [GPT-2 paper](https://cdn.openai.com/better-language-models/language_models_are_unsupervised_multitask_learners.pdf)
