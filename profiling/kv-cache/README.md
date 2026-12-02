@@ -14,6 +14,12 @@ With the 128-token prompt, the uncached path projected **3,220 positions** after
 
 The Metal trace for the 128-token prompt recorded **72 → 49 compute encoder intervals** and **214 → 262 PyTorch copy intervals** with the cache enabled. The counts describe activity during the capture. The notebook inspects operator shapes separately because macOS redacted individual operation names in the exported signposts. [Trace summary](results/trace-summary.json)
 
+### Instruments timeline
+
+Instruments shows the 32-token prompt with the KV cache disabled. The **Metal Application** and **GPU** lanes show encoder timing and GPU activity. The selected **Display** lane shows screen frame timing.
+
+![Metal System Trace in Instruments showing the four KV-cache cases, with the 32-token cache-off run selected and the GPU activity timeline visible](results/metal-system-trace-instruments.png)
+
 ## Reproduce
 
 Use the GPT Inference Lab Python environment and register its Jupyter kernel as described in the [project setup](../../projects/gpt-inference-lab/README.md). The training command creates the checkpoints when they are missing. Run both commands from the repository root.
