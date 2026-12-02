@@ -1,6 +1,6 @@
 # Inference Engineering
 
-Practice projects for learning inference engineering from first principles, starting with the fundamentals of training and evaluating models.
+Working demos and reproducible benchmarks for model inference, from streaming token generation and KV-cache management to real-time image recognition.
 
 <a name="featured-project"></a>
 
@@ -8,101 +8,46 @@ Practice projects for learning inference engineering from first principles, star
 
 <!-- Add new featured projects at the top of this section. -->
 
-### GPT Inference Lab — first Transformer inference
+### GPT Inference Lab — Transformer serving and benchmarks
 
-Train three roughly 2-million-parameter GPTs on TinyStories and stream their continuations side by side over a WebSocket. The notebook compares multi-head, grouped-query, and multi-query attention across uncached, cached, and batched decoding.
+Train three decoder-only Transformers with roughly 2 million parameters each on TinyStories. Stream their continuations from the same prompt over a WebSocket and compare multi-head, grouped-query, and multi-query attention. The benchmark checks that greedy output agrees across uncached, cached, and batched decoding within each model.
 
-On an Apple M4 Max, four-request batching delivered about **3.8×** the aggregate throughput of cached serial decoding. Multi-query attention used **one-eighth** of the multi-head KV cache memory.
+On an Apple M4 Max, cached decoding in batches of four delivered about **3.8× the aggregate throughput** of cached serial decoding with 128 input tokens and 24 generated tokens per request. Multi-query attention used **one-eighth of the KV cache memory** of multi-head attention at the same batch size and context length.
 
-![First GPT inference run showing three continuations, first-token latency, and decode rates for MHA, GQA, and MQA](projects/gpt-inference-lab/assets/first-inference.png)
+![GPT Inference Lab showing three generated continuations side by side with first-token latency and decode rates](projects/gpt-inference-lab/assets/first-inference.png)
 
-[Project and setup](projects/gpt-inference-lab/README.md) · [Training and benchmark notebook](projects/gpt-inference-lab/gpt_inference_lab.ipynb)
+[Setup and benchmark results](projects/gpt-inference-lab/README.md) · [Training and evaluation notebook](projects/gpt-inference-lab/gpt_inference_lab.ipynb) · [Batch decoding implementation](projects/gpt-inference-lab/generation.py)
 
-### Attention Lab — visualizing attention in 3D
+### Attention Lab — visualizing self-attention in 3D
 
-Train a single attention head from scratch with PyTorch tensors. The notebook works through one query–key matrix multiplication, then visualizes the update to **books** in “Alice took seven books.” In this synthetic example, its attention weight on **seven** rises from 25.0% to 97.7% after training.
+Build and train a single attention head from PyTorch tensors. The notebook works through query–key multiplication and shows how learned attention changes a token's representation. In the synthetic “Alice took seven books” example, attention from **books** to **seven** rises from **25.0% to 97.7%**.
 
-![Before and after training, the books vector shifts toward its target in a 3D attention plot](projects/attention-lab/assets/attention-3d.png)
+![Two 3D plots showing how the representation for books shifts toward its target after attention training](projects/attention-lab/assets/attention-3d.png)
 
-[Attention Lab notebook](projects/attention-lab/attention-lab.ipynb)
+[Attention walkthrough and runnable notebook](projects/attention-lab/attention-lab.ipynb)
 
-### Sequence Lab — streaming RNN chat
+### Sequence Lab — streaming text generation with an RNN
 
-Train a 2.29 million-parameter vanilla RNN on 12,000 public dialogues, then compare six decoding strategies in a WebSocket chat. The Chapter 8 notebook covers byte-level BPE, overlapping training windows, and held-out evaluation. The demo shows how a small recurrent model can lose coherence over several turns.
+Train a 2.29 million-parameter recurrent language model on 12,000 public dialogues. Use the WebSocket demo to compare six decoding strategies, including greedy, beam search, top-k, top-p, and min-p. The notebook tracks held-out loss and examines where the model loses coherence across turns.
 
-![The Sequence Lab prototype streaming a multi-turn conversation with greedy decoding](projects/tiny-llm-chat/assets/sequence-lab-demo.png)
+![Sequence Lab showing a streamed conversation and decoding controls](projects/tiny-llm-chat/assets/sequence-lab-demo.png)
 
-[Project and setup](projects/tiny-llm-chat/README.md) · [Training notebook](projects/tiny-llm-chat/tiny_llm_chat.ipynb)
+[Setup and evaluation](projects/tiny-llm-chat/README.md) · [Training notebook](projects/tiny-llm-chat/tiny_llm_chat.ipynb)
 
-### Real-time check detection using a convolutional neural network
+### MNIST Check Scanner — real-time handwritten amount recognition
 
-A LeNet-style PyTorch CNN reads handwritten amounts as simulated checks move past a scan guide. The demo finds the amount field, classifies each digit, and shows the amount, model input, class probabilities, and convolution feature maps as the clip loops.
+A LeNet-style CNN reads the handwritten amount on a moving simulated check. The demo displays the recognized amount, the digit crop sent to the model, class probabilities, and convolution feature maps. The CNN reached **98.61% accuracy on 10,000 held-out MNIST digits**. Five simulated checks were also verified during playback.
 
-The notebook reports **98.61% accuracy on 10,000 held-out MNIST digits**. The scanner was also verified on five simulated checks during playback.
+![A simulated check passing the scan guide with the recognized amount, digit probabilities, and CNN feature maps](projects/mnist-digit-recognition/assets/check-scanner-demo.jpg)
 
-![A moving sample check and the CNN's matching $4.72 prediction, with class probabilities and convolution feature maps](projects/mnist-digit-recognition/assets/check-scanner-demo.jpg)
+[Setup and media attribution](projects/mnist-digit-recognition/README.md) · [Training notebook](projects/mnist-digit-recognition/mnist-digit-recognition.ipynb) · [Scanner video](projects/mnist-digit-recognition/assets/check-scanner.mp4)
 
-[Training notebook](projects/mnist-digit-recognition/mnist-digit-recognition.ipynb) · [Scanner video](projects/mnist-digit-recognition/assets/check-scanner.mp4)
+<a name="projects"></a>
 
-The demo clips and screenshot adapt MNIST digits by Yann LeCun, Corinna Cortes, and Christopher J. C. Burges. These media assets are shared under CC BY-SA 3.0. [MNIST source and attribution](https://www.tensorflow.org/datasets/catalog/mnist) · [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/)
+## Supporting experiments
 
-## Projects
-
-### Housing price regression
-
-Train a price predictor on Ames housing sales. The notebook implements the same linear model with PyTorch's built-in layer and SGD optimizer, then writes out the forward pass and parameter updates by hand. It uses an 80/20 train/test split and a separate synthetic experiment to show how L2 weight decay affects overfitting.
-
-[Housing price regression notebook](projects/housing-price-regression/housing-price-regression.ipynb)
-
-### Brain MRI tumor type classification
-
-Compare scratch and concise PyTorch softmax regression on three tumor labels. The notebook explains entropy, cross-entropy, and the gradient update, then shows labeled predictions and tests a simulated drop in image resolution. The patient-level split keeps each patient's slices in a single split. The notebook reports slice-level scores on a public research dataset.
-
-[Brain MRI classification notebook](projects/brain-tumor-classification/brain-tumor-classification.ipynb)
-
-### Chapter 5 computation lab
-
-Train a tiny PyTorch model, check how buffers move with it, save and reload its state, and resume Adam training from a checkpoint. Compare CPU and GPU prediction results, then benchmark matrix multiplication and device transfers separately.
-
-[Chapter 5 computation notebook](projects/chapter-5-computation/chapter-5-computation.ipynb)
-
-## Run locally
-
-### Real-time check detection
-
-```bash
-python -m pip install jupyter torch torchvision numpy matplotlib "Pillow>=9.1"
-cd projects/mnist-digit-recognition
-jupyter notebook mnist-digit-recognition.ipynb
-```
-
-Run the notebook cells from top to bottom. The first run downloads MNIST and saves the trained weights locally. Open the demo from the final cell and choose **Play check scanner**.
-
-### Housing price regression
-
-```bash
-python -m pip install jupyter pandas torch matplotlib
-jupyter notebook projects/housing-price-regression/housing-price-regression.ipynb
-```
-
-Run the cells from top to bottom. The notebook can run on CPU and downloads the Ames dataset from its original source when needed. [Dean De Cock's Ames Housing dataset and paper](https://jse.amstat.org/v19n3/decock.pdf)
-
-### Brain MRI tumor type classification
-
-```bash
-python -m pip install jupyter torch numpy pandas matplotlib h5py "Pillow>=9.1"
-cd projects/brain-tumor-classification
-python prepare_data.py
-jupyter notebook brain-tumor-classification.ipynb
-```
-
-The preparation script downloads and checksums about 880 MB of source archives on its first run. It scales the original MRI slices and resizes them to 32 × 32 grayscale pixels for the CPU exercise. Run the notebook cells from top to bottom to generate the plots and metrics. [Jun Cheng's brain tumor dataset v8](https://doi.org/10.6084/m9.figshare.1512427.v8) · [Dataset license, CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
-
-### Chapter 5 computation lab
-
-```bash
-python -m pip install jupyter torch
-jupyter notebook projects/chapter-5-computation/chapter-5-computation.ipynb
-```
-
-Run the cells from top to bottom. The lab generates its own data, runs on CPU, and uses CUDA or Apple MPS when available.
+| Project | What it demonstrates |
+|---|---|
+| [PyTorch Device Timing and Checkpointing](projects/chapter-5-computation/README.md) | Measure matrix multiplication and host-to-device transfers, compare CPU and GPU predictions, and resume Adam training from a checkpoint. |
+| [Brain MRI Classification](projects/brain-tumor-classification/README.md) | Compare two softmax implementations, evaluate on held-out patients, and measure how reduced image resolution affects slice-level predictions. |
+| [Ames Housing Price Regression](projects/housing-price-regression/README.md) | Compare manual and built-in linear regression, use a held-out test split, and study the effect of L2 regularization. |
