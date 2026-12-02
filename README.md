@@ -10,6 +10,14 @@ Working demos and reproducible benchmarks for model inference, from streaming to
 
 <!-- Add new featured projects at the top of this section. -->
 
+### KV-cache profiling — Metal System Trace
+
+Inspect the same decoder-only GPT with KV caching on and off on an Apple M4 Max. The lab compares first-token latency, decode throughput, and GPU work for 32- and 128-token prompts. The Instruments screenshot shows the 32-token, cache-off run.
+
+![Xcode Instruments Metal System Trace showing GPU activity for the 32-token prompt with KV caching disabled](profiling/kv-cache/results/metal-system-trace-instruments.png)
+
+[Profiling results and trace setup](profiling/kv-cache/README.md) · [Profiling notebook](profiling/kv-cache/mps_kv_cache_profile.ipynb)
+
 ### GPT Inference Lab — Transformer serving and benchmarks
 
 Train three decoder-only Transformers with roughly 2 million parameters each on TinyStories. Stream their continuations from the same prompt over a WebSocket and compare multi-head, grouped-query, and multi-query attention. The benchmark checks that greedy output agrees across uncached, cached, and batched decoding within each model.
@@ -19,8 +27,6 @@ On an Apple M4 Max, cached decoding in batches of four delivered about **3.8× t
 ![GPT Inference Lab showing three generated continuations side by side with first-token latency and decode rates](projects/gpt-inference-lab/assets/first-inference.png)
 
 [Setup and benchmark results](projects/gpt-inference-lab/README.md) · [Training and evaluation notebook](projects/gpt-inference-lab/gpt_inference_lab.ipynb) · [Batch decoding implementation](projects/gpt-inference-lab/generation.py)
-
-[KV-cache profiling on Apple Silicon](profiling/kv-cache/README.md)
 
 ### Attention Lab — visualizing self-attention in 3D
 
