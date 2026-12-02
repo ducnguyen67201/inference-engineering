@@ -40,10 +40,9 @@ Check **Cached input** before comparing. Repeated prompts can reuse KV state acr
 
 ## Isolate concurrent serving
 
-Start a second local server on port 8081. This disables the cache shared across requests. The model still uses a per-request KV cache during decoding.
+Start a second local server on port 8081 in the environment where you installed MLX-LM. This disables the cache shared across requests. The model still uses a per-request KV cache during decoding.
 
 ```sh
-source .venv/bin/activate
 mlx_lm.server \
   --model mlx-community/Qwen2.5-3B-Instruct-4bit \
   --host 127.0.0.1 --port 8081 --prompt-cache-size 0
@@ -98,4 +97,15 @@ The matching JSON retains the captured events for each request in `runs[].reques
 
 ![Shared client timeline showing B sent when A starts streaming and B finishing while A is still streaming](assets/staggered-timeline.png)
 
-B started streaming **1.50 seconds before A finished**. Its own wait for first text was **508.9 ms** from its send time. The first B prompt-progress event arrived about **499 ms** after B was sent. That timing lines up with the MLX-LM decode loop's **0.5-second polling budget** for a local server. The timeline captures what the clients received. Server-side queue timestamps would pinpoint the admission delay. [MLX-LM time budget](https://github.com/ml-explore/mlx-lm/blob/v0.32.2/mlx_lm/server.py#L305-L325) · [MLX-LM decode loop](https://github.com/ml-explore/mlx-lm/blob/v0.32.2/mlx_lm/server.py#L865-L872)
+B started streaming **1.50 seconds before A finished**. Its own wait for first text was **508.9 ms** from its send time. The first B prompt-progress event arrived about **499 ms** after B was sent. That timing is consistent with the local MLX-LM server's **0.5-second decode-loop budget** before checking for queued requests again. Server-side queue timestamps would pinpoint the admission delay. [MLX-LM time budget](https://github.com/ml-explore/mlx-lm/blob/v0.32.2/mlx_lm/server.py#L329-L349) · [Queue check](https://github.com/ml-explore/mlx-lm/blob/v0.32.2/mlx_lm/server.py#L803-L811) · [Decode loop](https://github.com/ml-explore/mlx-lm/blob/v0.32.2/mlx_lm/server.py#L930-L945)
+
+### Why the wait matters
+
+B returned only three tokens. The client saw about **509 ms before the first text** and **22 ms from first text to stream completion**. A user can feel that pause even when the server is processing requests concurrently and aggregate tokens per second looks healthy. This run illustrates how a mid-stream arrival can wait. It takes repeated arrivals under load to measure how often that happens and estimate tail latency.
+
+## Production serving bottlenecks
+
+- **Scheduling and prefill interference.** A request can wait to join an active batch. Once admitted, a long prompt's compute-heavy prefill can delay the next tokens for requests already streaming. vLLM can split prefills into smaller chunks and prioritize decode work within a token budget. Separating prefill and decode onto different workers isolates the phases and requires transferring KV state between them. [vLLM chunked prefill](https://docs.vllm.ai/en/stable/configuration/optimization/#chunked-prefill) · [DuetServe, ICML 2026](https://proceedings.mlr.press/v306/gao26m.html)
+- **Decode bandwidth and KV capacity.** Decode often spends much of each step reading model weights and cached keys and values from GPU memory. Longer contexts and more active sequences also consume more KV storage, which can cap concurrency. When space runs out, vLLM can pause a request and later recompute its cache. Offloading can free capacity, with a data-transfer cost. [vLLM preemption](https://docs.vllm.ai/en/stable/configuration/optimization/#preemption) · [DirectKV, OSDI 2026](https://www.usenix.org/conference/osdi26/presentation/luo)
+
+Track tail time to first token (TTFT), gaps between streamed tokens (inter-token latency), and **goodput**, the requests per second that meet both latency targets. That shows how many users the server can serve within its latency budget. MLPerf Inference v6.0's interactive LLM scenarios similarly apply constraints to p99 TTFT and time per output token. [MLCommons interactive benchmark](https://mlcommons.org/2026/03/mlperf-inference-gpt-oss/#performance-metrics)
